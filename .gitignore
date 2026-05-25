@@ -1,0 +1,14 @@
+*.db
+*.sqlite
+*.log
+*.exe
+*.exe~
+*.dll
+*.so
+
+*.test
+*.out
+.env
+
+media/
+certs/

@@ -13,10 +13,15 @@ import (
 	"github.com/lucassimon/pixpayment/internal/domain/entities"
 	tem "github.com/lucassimon/pixpayment/internal/entrypoints/temporal"
 	wflow "github.com/lucassimon/pixpayment/internal/entrypoints/temporal/workflows"
+	"github.com/lucassimon/pixpayment/internal/infra/adapters"
 	"github.com/spf13/cobra"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.temporal.io/sdk/client"
 )
+
+var accountId string
+var toPixKind string
+var toPixValue string
+var value uint64
 
 // pixPaymentCmd represents the pixPayment command
 var pixInstantCmd = &cobra.Command{
@@ -27,8 +32,26 @@ var pixInstantCmd = &cobra.Command{
     `,
 	Run: func(cmd *cobra.Command, args []string) {
 		fmt.Println("pix instant payment called")
+		// mongoUri := os.Getenv("TRANSACTIONS_MONGO_URI")
+		mongoUri := "mongodb://localhost:27017"
 
-		c, err := client.Dial(client.Options{
+		mongoPort, err := adapters.NewMongoAdapter(context.Background(), mongoUri)
+
+		if err != nil {
+			log.Fatalf("Falha ao inicializar o adaptador mongo: %v", err)
+		}
+
+		// Cria o cliente com o contexto
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		defer func() {
+			if err = mongoPort.Disconnect(ctx); err != nil {
+				log.Fatal(err)
+			}
+		}()
+
+		temporalClient, err := client.Dial(client.Options{
 			HostPort:  "localhost:7233",
 			Namespace: "default",
 		})
@@ -36,7 +59,7 @@ var pixInstantCmd = &cobra.Command{
 		if err != nil {
 			log.Fatalln("unable to create Temporal client", err)
 		}
-		defer c.Close()
+		defer temporalClient.Close()
 
 		var pixType entities.RecurrenceType = entities.Instant
 
@@ -48,15 +71,15 @@ var pixInstantCmd = &cobra.Command{
 			Ispb:   "999641",
 		}
 		toAccount := entities.AccountInfo{
-			Type:  "PIX_KEY",
-			Value: "789.456.123-33",
+			Type:  toPixKind,
+			Value: toPixValue,
 		}
 		pix := entities.PixPaymentModel{
 			PixPaymentID:     uuid.New().String(),
-			AccountId:        primitive.NewObjectID().Hex(),
+			AccountId:        accountId,
 			FromAccount:      fromAccount,
 			ToAccount:        toAccount,
-			Amount:           15050,
+			Amount:           value,
 			Recurrence:       pixType,
 			Currency:         "BRL",
 			Kind:             entities.TaxId,
@@ -64,10 +87,17 @@ var pixInstantCmd = &cobra.Command{
 			ScheduledDates:   []time.Time{now},
 		}
 
+		// mongoClient, _ := mongoPort.GetClient()
+		// pixpaymentCollection := mongoClient.Database("pixpayment").Collection("pixpayment")
+
+		// pixPaymentSvc := services.NewPixPaymentService(pixpaymentCollection)
+		// uc := pixPayment.CreatePixPaymentUseCase(pixPaymentSvc)
+		// uc.execute(context.Background(), pix)
+
 		scheduleID := pix.PixPaymentID
 		workflowID := fmt.Sprintf("pix-instant-workflow-%s", scheduleID)
 
-		we, err := c.ExecuteWorkflow(
+		we, err := temporalClient.ExecuteWorkflow(
 			context.Background(),
 			client.StartWorkflowOptions{
 				ID:        workflowID,
@@ -100,4 +130,10 @@ func init() {
 	// Cobra supports local flags which will only run when this command
 	// is called directly, e.g.:
 	// pixScheduledCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+
+	pixInstantCmd.Flags().StringVarP(&accountId, "account", "a", "6895641498d02b16d3ad8fb9", "Conta do cliente")
+	pixInstantCmd.Flags().StringVarP(&toPixKind, "kind", "t", "78945612333", "Chave")
+	pixInstantCmd.Flags().StringVarP(&toPixValue, "key", "k", "PIX_TAX_ID", "Valor da Chave")
+	pixInstantCmd.Flags().Uint64VarP(&value, "amount", "v", 20050, "Valor")
+
 }

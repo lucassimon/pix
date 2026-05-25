@@ -3,6 +3,7 @@ package adapters
 import (
 	"context"
 	"log"
+	"time"
 
 	// Importa a interface
 
@@ -23,6 +24,20 @@ type MongoAdapter struct {
 // NewMongoAdapter cria e retorna uma nova instância do adaptador.
 func NewMongoAdapter(ctx context.Context, uri string) (DatabasePort, error) {
 	clientOptions := options.Client().ApplyURI(uri)
+	// Configuração do Pool de conexões
+
+	// MaxPoolSize: número máximo de conexões simultâneas (padrão é 100)
+	clientOptions.SetMaxPoolSize(50)
+
+	// MinPoolSize: número mínimo de conexões ociosas mantidas (opcional)
+	clientOptions.SetMinPoolSize(10)
+
+	// MaxConnIdleTime: quanto tempo uma conexão pode ficar ociosa antes de ser removida
+	clientOptions.SetMaxConnIdleTime(30 * time.Second)
+
+	// Cria o cliente com o contexto
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 
 	client, err := mongo.Connect(ctx, clientOptions)
 	if err != nil {

@@ -18,7 +18,9 @@ func (a *PixActivities) GetAccount(ctx context.Context) error {
 	logger := activity.GetLogger(ctx)
 	logger.Info("Get Account")
 
-	return errors.New("some error")
+	return nil
+
+	// return errors.New("some error")
 }
 
 func (a *PixActivities) CheckKey(ctx context.Context) error {
@@ -98,7 +100,14 @@ func (a *PixActivities) CompensateDebitActivity(ctx context.Context) error {
 	return errors.New("some error")
 }
 
-func (a *PixActivities) ExecutePixTransferActivity(ctx context.Context) error {
+func (a *PixActivities) RendimentoOrderPaymentActivity(ctx context.Context) error {
+	logger := activity.GetLogger(ctx)
+	logger.Info("Simulate failure in pix transfer. ReferenceId")
+
+	return errors.New("some error")
+}
+
+func (a *PixActivities) RendimentoOrderPaymentStatusActivity(ctx context.Context) error {
 	logger := activity.GetLogger(ctx)
 	logger.Info("Simulate failure in pix transfer. ReferenceId")
 
@@ -109,19 +118,25 @@ func (a *PixActivities) PushNotificationActivity(ctx context.Context) error {
 	logger := activity.GetLogger(ctx)
 	logger.Info("Simulate failure in push notification")
 
-	return errors.New("some error")
+	return nil
+
+	// return errors.New("some error")
 }
 
 func (a *PixActivities) UpdatePixActivity(ctx context.Context, id string, updateData bson.M) error {
 	logger := activity.GetLogger(ctx)
 	logger.Info("Simulate failure in push notification")
 
-	return errors.New("some error")
+	return nil
+
+	// return errors.New("some error")
 }
 
 func (a *PixActivities) LogFailureActivity(ctx context.Context) error {
 	logger := activity.GetLogger(ctx)
 	logger.Info("Simulate failure in push notification")
 
-	return errors.New("some error")
+	return nil
+
+	// return errors.New("some error")
 }

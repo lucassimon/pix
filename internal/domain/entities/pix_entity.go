@@ -50,6 +50,7 @@ type AccountInfo struct {
 	Type   string `bson:"type" json:"type"`   // ex: "PIX_KEY", "BANK_ACCOUNT"
 	Value  string `bson:"value" json:"value"` // ex: "joao@email.com" ou "12345-6"
 	Agency string `bson:"agency,omitempty" json:"agency,omitempty"`
+	Number string `bson:"number,omitempty" json:"number,omitempty"`
 	Ispb   string `bson:"ispb,omitempty" json:"ispb,omitempty"`
 }
 

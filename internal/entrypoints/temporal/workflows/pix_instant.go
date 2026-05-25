@@ -85,18 +85,18 @@ func PixPaymentInstantWorkflow(ctx workflow.Context, pixpayment entities.PixPaym
 			}
 			_ = workflow.ExecuteActivity(ctxMongo, act.UpdatePixActivity, pix.PixId, updateData).Get(ctx, nil)
 			_ = workflow.ExecuteActivity(ctxMongo, act.LogFailureActivity, pix).Get(ctx, nil)
-			_ = workflow.ExecuteActivity(ctxMongo, act.PushNotificationActivity, pix).Get(ctx, nil)
+			_ = workflow.ExecuteActivity(ctx, act.PushNotificationActivity, pix).Get(ctx, nil)
 		}
 	}()
 
 	if err != nil {
-		return err // Workflow encerra se falhar aqui
+		return err
 	}
 
 	// Registro Inicial no Mongo
 	err = workflow.ExecuteActivity(ctxMongo, act.SavePixActivity, pix).Get(ctxMongo, nil)
 	if err != nil {
-		return err // Workflow encerra se falhar aqui
+		return err
 	}
 
 	switch pix.Kind {
@@ -119,7 +119,7 @@ func PixPaymentInstantWorkflow(ctx workflow.Context, pixpayment entities.PixPaym
 		return err
 	}
 
-	if err = workflow.ExecuteActivity(ctx, act.ExecutePixTransferActivity, pix).Get(ctx, nil); err != nil {
+	if err = workflow.ExecuteActivity(ctx, act.RendimentoOrderPaymentActivity, pix).Get(ctx, nil); err != nil {
 		_ = workflow.ExecuteActivity(ctx, act.CompensateDebitActivity, pix).Get(ctx, nil)
 		return err
 	}
